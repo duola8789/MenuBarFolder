@@ -1,0 +1,93 @@
+## MODIFIED Requirements
+
+### Requirement: 别名仅影响展示层
+
+系统 SHALL 在固定文件夹存在别名时，将该别名用于状态栏按钮 tooltip、下拉菜单中该文件夹的标题及其菜单项 tooltip；当该文件夹的菜单栏图标样式为 Letters 时，别名 SHALL 同时用于图标字母。磁盘上的真实目录名 MUST NOT 受任何影响。别名不存在时，系统 SHALL 回落到目录原始显示名；名称类展示（tooltip、菜单标题）MUST 与本能力引入前一致，图标取字遵循「图标字母对宽字符的适配」要求。
+
+#### Scenario: 设置别名后各展示点更新
+- **WHEN** 用户为固定文件夹 `~/project` 设定别名「代码库」，且其图标样式为 Letters
+- **THEN** 菜单栏图标字母、按钮 tooltip、菜单标题、菜单项 tooltip 均显示「代码库」
+- **THEN** 磁盘上该目录仍名为 `project`，其内容与路径不变
+
+#### Scenario: 无别名文件夹名称展示保持原行为
+- **WHEN** 用户从未为某固定文件夹设置别名（或已清除）
+- **THEN** tooltip 与菜单标题显示目录原始显示名，与本能力引入前行为一致
+
+#### Scenario: 宽字符名文件夹的图标取字顺带修复
+- **WHEN** 某固定文件夹名为「项目」且从未设置别名，图标样式为 Letters
+- **THEN** 图标字母显示「项」（引入本能力前为「项目」，2 个 11pt 汉字约 22pt，溢出 22×18pt 图标画布）
+
+#### Scenario: App Icon 样式下别名不影响图标画面
+- **WHEN** 用户把某固定文件夹的图标样式设为 App Icon 并为其设定别名「代码库」
+- **THEN** 菜单栏图标显示应用图标、不含字母，按钮 tooltip 与菜单标题仍显示「代码库」
+
+#### Scenario: 超长别名在菜单标题截断
+- **WHEN** 别名长度超过 30 字符
+- **THEN** 菜单标题按现有标题截断逻辑省略号化展示，不撑破菜单布局
+
+### Requirement: 别名即时生效
+
+系统 SHALL 在别名设定或清除后无需重启应用，立即更新按钮 tooltip；当图标样式为 Letters 时，菜单栏图标字母 SHALL 同时立即更新。菜单标题在下次打开菜单时显示新值。
+
+#### Scenario: 设定别名后图标立即刷新
+- **WHEN** 图标样式为 Letters 的用户在别名编辑窗口确认新别名
+- **THEN** 菜单栏上的图标字母与 hover tooltip 立即反映新别名，无需重启应用
+
+## ADDED Requirements
+
+### Requirement: 文件夹 pin 的菜单栏图标样式
+
+系统 SHALL 在每个文件夹 pin 的「PinFold ▸」应用子菜单的显示设置小节提供「Icon Style」选择，可选两种样式：
+
+- **App Icon**：显示应用图标方块（与空态 setup 菜单图标同源同规格，不含字母）。
+- **Letters**：folder 轮廓叠加显示名（有别名时取别名）的 1~2 个字符，取字规则沿用「图标字母对宽字符的适配」要求。
+
+未设置过（含旧数据缺失该字段）的文件夹 pin，图标样式 SHALL 默认为 Letters，与本能力引入前保持一致。切换样式后 SHALL 立即重绘该 pin 的菜单栏图标并保留按钮 tooltip 内容，无需重启应用；所选样式 SHALL 与其他显示选项一同按文件夹路径持久化。
+
+#### Scenario: 默认样式为 Letters
+- **WHEN** 用户升级到含本能力的版本，且某文件夹 pin 从未设置过图标样式
+- **THEN** 其菜单栏图标仍为 folder 轮廓叠加字母，与本能力引入前一致
+
+#### Scenario: 切换到 App Icon 立即生效
+- **WHEN** 用户在文件夹 pin 的「Icon Style」中选「App Icon」
+- **THEN** 该 pin 的菜单栏图标立即变为应用图标方块，tooltip 保持为该文件夹的显示名，无需重启
+
+#### Scenario: 切回 Letters 后字母跟随当前显示名
+- **WHEN** 某文件夹已设别名「代码库」，用户先把图标样式切到 App Icon，再切回 Letters
+- **THEN** 菜单栏图标立即变回 folder 轮廓并显示「代」
+
+#### Scenario: 图标样式重启后保留
+- **WHEN** 用户把某文件夹 pin 的图标样式设为 App Icon 后退出并重新启动应用
+- **THEN** 该 pin 的菜单栏图标仍为应用图标方块
+
+### Requirement: App Icon 样式的图标颜色
+
+当文件夹 pin 的图标样式为 App Icon 时，系统 SHALL 提供「Icon Color」选择，选项 SHALL 包含 Blue（默认）、Purple、Green、Orange、Red、Graphite 六个预置色，以及「Custom…」入口调用系统取色器选择任意颜色。所选颜色 MUST 自动派生图标的渐变、图形与文字的对比色以及阴影，使文字与图形在该颜色上保持可读；自定义颜色 SHALL 经亮度钳制，以保证图标在浅色与深色菜单栏背景下均可辨认，MUST NOT 提供导致不可读的纯白或纯黑效果。颜色选择仅对 App Icon 样式生效：当样式为 Letters 时，「Icon Color」入口 SHALL 不可用（置灰），但已选颜色值 SHALL 保留，以便切回 App Icon 时恢复。
+
+#### Scenario: 选择预置色立即生效
+- **WHEN** 图标样式为 App Icon 的用户在「Icon Color」中选择 Green
+- **THEN** 该 pin 的菜单栏图标立即变为绿色系应用图标，无需重启
+
+#### Scenario: 自定义颜色
+- **WHEN** 用户在「Icon Color」中点「Custom…」，在系统取色器中选择一个颜色并确认
+- **THEN** 该 pin 的菜单栏图标立即按该颜色重绘，渐变与文字对比色自动派生
+
+#### Scenario: 自定义颜色的亮度被钳制
+- **WHEN** 用户在系统取色器中选择接近纯白或接近纯黑的颜色
+- **THEN** 图标实际渲染使用经亮度钳制后的颜色，保证在浅色与深色菜单栏下均可辨认
+
+#### Scenario: Letters 样式下颜色入口不可用且值保留
+- **WHEN** 图标样式为 App Icon 且已选 Purple 的用户把样式切到 Letters
+- **THEN** 「Icon Color」入口置灰不可选，切回 App Icon 时图标恢复为 Purple
+
+### Requirement: 图标样式与颜色的持久化与兼容
+
+文件夹 pin 的图标样式与颜色 SHALL 与该文件夹的其余显示选项（排序、分组、别名）一同按文件夹路径持久化，应用重启后保留。已存在的、不含图标样式或颜色字段的旧持久化数据 SHALL 能被正常读取，既有的排序、分组与别名设置 MUST NOT 丢失；缺失图标字段时按本能力的默认值解释（样式回退 Letters，颜色回退默认 Blue）。
+
+#### Scenario: 旧数据无损升级
+- **WHEN** 应用升级到含本能力的版本，且 UserDefaults 中已存在某文件夹不含图标样式与颜色字段的旧显示选项数据
+- **THEN** 旧数据正常解码，排序、分组与别名保持原值，图标样式视为 Letters、颜色视为默认 Blue
+
+#### Scenario: 重启后图标样式与颜色保留
+- **WHEN** 用户为某文件夹 pin 设定 App Icon 样式与 Red 颜色后退出并重新启动应用
+- **THEN** 该 pin 的菜单栏图标仍为红色系应用图标，图标样式与颜色均保留
