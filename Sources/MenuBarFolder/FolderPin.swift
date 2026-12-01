@@ -28,7 +28,7 @@ final class FolderPin: BasePin, NSMenuDelegate {
 
         if let button = statusItem.button {
             button.imagePosition = .imageOnly
-            button.image = StatusIcon.make(letters: StatusIcon.iconLetters(for: displayName))
+            button.image = iconImage
             button.toolTip = "PinFold — \(displayName)"
         }
 
@@ -41,11 +41,34 @@ final class FolderPin: BasePin, NSMenuDelegate {
     /// display name. Display-only — the real directory is never touched.
     private var displayName: String { options.alias ?? url.displayName }
 
+    /// The status icon, honoring this folder's icon style/color. Letters is
+    /// the pre-change default, so older saves look identical.
+    private var iconImage: NSImage {
+        switch effectiveIconStyle() {
+        case .appIcon:
+            return StatusIcon.appIconImage(tint: options.icon?.color)
+        case .letters:
+            return StatusIcon.make(letters: StatusIcon.iconLetters(for: displayName))
+        }
+    }
+
+    // MARK: icon config hooks (BasePin)
+
+    override func iconConfig() -> PinIconConfig? { options.icon }
+
+    override func setIconConfig(_ config: PinIconConfig) {
+        options.icon = config
+        // Icon changes don't affect the listing, so skip the cache reset.
+        InstancePrefs.set(options, for: id)
+    }
+
+    override func refreshIconChrome() { refreshChrome() }
+
     /// Re-apply the alias to the status-bar chrome after it changes. The menu
     /// title needs no help — `layout()` rebuilds it on every open.
     private func refreshChrome() {
         guard let button = statusItem.button else { return }
-        button.image = StatusIcon.make(letters: StatusIcon.iconLetters(for: displayName))
+        button.image = iconImage
         button.toolTip = "PinFold — \(displayName)"
     }
 
@@ -116,6 +139,8 @@ final class FolderPin: BasePin, NSMenuDelegate {
     /// MenuBarFolder submenu.
     override func displaySectionItems() -> [NSMenuItem] {
         var items: [NSMenuItem] = []
+        items.append(makeIconStyleMenuItem())
+        items.append(makeIconColorMenuItem())
         let sortHeader = NSMenuItem(title: "Sort by", action: nil, keyEquivalent: "")
         sortHeader.isEnabled = false
         items.append(sortHeader)

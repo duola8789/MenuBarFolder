@@ -254,9 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
             button.imagePosition = .imageOnly
-            let icon = AppIcon.make(size: 36)
-            icon.size = NSSize(width: 20, height: 18)
-            button.image = icon
+            button.image = StatusIcon.appIconImage()
             button.toolTip = "PinFold — nothing pinned yet"
         }
         let menu = NSMenu()

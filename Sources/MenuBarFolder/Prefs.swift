@@ -26,6 +26,72 @@ enum SortMode: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// Menu-bar icon appearance for one pinned folder or group.
+///
+/// - `letters`: the template folder glyph with the name's 1–2 leading
+///   characters, auto-tinted by the menu bar for light/dark.
+/// - `appIcon`: the app's own colored square, optionally recolored per pin.
+enum PinIconStyle: String, CaseIterable, Codable, Sendable {
+    case appIcon
+    case letters
+
+    var title: String {
+        switch self {
+        case .appIcon: return "App Icon"
+        case .letters: return "Letters"
+        }
+    }
+}
+
+/// A plain sRGB color stored component-wise, so it round-trips through JSON
+/// without depending on AppKit.
+struct PinColor: Codable, Equatable, Sendable {
+    var r: Double
+    var g: Double
+    var b: Double
+}
+
+/// The preset palette offered under "Icon Color". Blue is the built-in look,
+/// so it is stored as "no override" (`nil`) rather than an explicit color.
+enum PinIconPreset: String, CaseIterable, Sendable {
+    case blue, purple, green, orange, red, graphite
+
+    var title: String {
+        switch self {
+        case .blue:     return "Blue"
+        case .purple:   return "Purple"
+        case .green:    return "Green"
+        case .orange:   return "Orange"
+        case .red:      return "Red"
+        case .graphite: return "Graphite"
+        }
+    }
+
+    var color: PinColor? {
+        switch self {
+        case .blue:     return nil
+        case .purple:   return PinColor(r: 0.49, g: 0.24, b: 1.00)
+        case .green:    return PinColor(r: 0.11, g: 0.73, b: 0.33)
+        case .orange:   return PinColor(r: 1.00, g: 0.58, b: 0.00)
+        case .red:      return PinColor(r: 1.00, g: 0.23, b: 0.19)
+        case .graphite: return PinColor(r: 0.36, g: 0.39, b: 0.44)
+        }
+    }
+}
+
+/// Per-pin icon configuration, persisted with the rest of the display options.
+/// `nil` at the owner level means "never configured — use the pre-change
+/// default", which lets older saves decode unchanged.
+struct PinIconConfig: Codable, Equatable, Sendable {
+    var style: PinIconStyle
+    var color: PinColor?
+
+    init(style: PinIconStyle, color: PinColor? = nil) {
+        self.style = style
+        self.color = color
+    }
+}
+
 /// The options handed to the background directory reader.
 struct DisplayOptions: Codable, Sendable {
     var sort: SortMode
@@ -35,6 +101,10 @@ struct DisplayOptions: Codable, Sendable {
     /// folder's own display name" — the field is optional so old settings
     /// without it still decode.
     var alias: String?
+    /// Menu-bar icon style + color. `nil` (absent in older saves) falls back
+    /// to the pre-change look (Letters); keep this Optional so the synthesized
+    /// decoder uses `decodeIfPresent` and never fails on old JSON.
+    var icon: PinIconConfig? = nil
 
     /// Default for a folder that has never been configured.
     static let `default` = DisplayOptions(sort: .dateAdded, foldersOnTop: true)

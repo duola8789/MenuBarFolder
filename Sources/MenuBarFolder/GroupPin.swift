@@ -45,19 +45,33 @@ final class GroupPin: BasePin, NSMenuDelegate {
     /// The group's name: shown in the menu bar icon and tooltip.
     private var displayName: String { store.group(id: groupID)?.name ?? "" }
 
-    /// The status icon: named groups overlay the name's leading letters on
-    /// the folder glyph; the default group reuses the APP icon (same source
-    /// and sizing as the empty-state setup item) — a recognizable "the app
-    /// itself" look, distinct from every letter-named group.
+    /// The status icon, honoring this group's icon style/color. When nothing
+    /// has been configured, the default group falls back to App Icon and
+    /// named groups to Letters (the pre-change look).
     private var iconImage: NSImage {
         let record = store.group(id: groupID)
-        if record?.isDefault == true {
-            let icon = AppIcon.make(size: 36)
-            icon.size = NSSize(width: 20, height: 18)
-            return icon
+        switch effectiveIconStyle() {
+        case .appIcon:
+            return StatusIcon.appIconImage(tint: record?.icon?.color)
+        case .letters:
+            return StatusIcon.make(letters: StatusIcon.iconLetters(for: record?.name ?? ""))
         }
-        return StatusIcon.make(letters: StatusIcon.iconLetters(for: record?.name ?? ""))
     }
+
+    // MARK: icon config hooks (BasePin)
+
+    override func effectiveIconStyle() -> PinIconStyle {
+        if let style = iconConfig()?.style { return style }
+        return store.group(id: groupID)?.isDefault == true ? .appIcon : .letters
+    }
+
+    override func iconConfig() -> PinIconConfig? { store.group(id: groupID)?.icon }
+
+    override func setIconConfig(_ config: PinIconConfig) {
+        store.setIcon(config, for: groupID)
+    }
+
+    override func refreshIconChrome() { refreshChrome() }
 
     /// Re-apply name-derived chrome after a group rename.
     private func refreshChrome() {
@@ -247,7 +261,7 @@ final class GroupPin: BasePin, NSMenuDelegate {
         rename.toolTip = "Rename this group (menu-bar icon letters follow the name)"
         let add = NSMenuItem(title: "Add Folder to Group…", action: #selector(addMember), keyEquivalent: "")
         add.target = self
-        return [rename, add]
+        return [makeIconStyleMenuItem(), makeIconColorMenuItem(), rename, add]
     }
 
     // MARK: actions

@@ -27,25 +27,33 @@ final class GroupStore {
         var name: String
         var members: [Data]
         var isDefault: Bool = false
+        /// Icon style + color chosen for this group. `nil` means "never
+        /// configured": the pin falls back to App Icon for the default group
+        /// and Letters for named groups (the pre-change look).
+        var icon: PinIconConfig? = nil
 
-        private enum CodingKeys: String, CodingKey { case id, name, members, isDefault }
+        private enum CodingKeys: String, CodingKey { case id, name, members, isDefault, icon }
 
-        init(id: UUID = UUID(), name: String, members: [Data] = [], isDefault: Bool = false) {
+        init(id: UUID = UUID(), name: String, members: [Data] = [], isDefault: Bool = false,
+             icon: PinIconConfig? = nil) {
             self.id = id
             self.name = name
             self.members = members
             self.isDefault = isDefault
+            self.icon = icon
         }
 
         /// Lenient decode: isDefault is absent in pre-change saves, so a
         /// missing key must decode as false, not fail the whole load (a
         /// thrown key-error would make EVERY group vanish on first run).
+        /// `icon` gets the same treatment: absent key → nil → default look.
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.decode(UUID.self, forKey: .id)
             name = try c.decode(String.self, forKey: .name)
             members = try c.decode([Data].self, forKey: .members)
             isDefault = try c.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+            icon = try c.decodeIfPresent(PinIconConfig.self, forKey: .icon)
         }
     }
 
@@ -85,6 +93,14 @@ final class GroupStore {
 
     func remove(id: UUID) {
         groups.removeAll { $0.id == id }
+        save()
+    }
+
+    /// Persist a group's icon style/color. Kept here (not on the pin) so the
+    /// group record stays the single source of truth, like members and name.
+    func setIcon(_ icon: PinIconConfig, for id: UUID) {
+        guard let i = groups.firstIndex(where: { $0.id == id }) else { return }
+        groups[i].icon = icon
         save()
     }
 

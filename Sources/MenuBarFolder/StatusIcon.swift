@@ -10,6 +10,15 @@ import AppKit
 
 enum StatusIcon {
 
+    /// The app icon fitted to a menu-bar status slot (20×18), optionally
+    /// tinted. Shared by the default group, the empty-state setup item, and
+    /// any folder/group pin switched to the App Icon style.
+    static func appIconImage(tint: PinColor? = nil) -> NSImage {
+        let icon = AppIcon.make(size: 36, tint: tint)
+        icon.size = NSSize(width: 20, height: 18)
+        return icon
+    }
+
     /// Letters for the status icon: the name's first 2 characters, or just 1
     /// when it starts with a wide (CJK) glyph — two full-width characters span
     /// the whole 22pt canvas and collide with the folder outline.
